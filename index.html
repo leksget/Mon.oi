@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Бюджет</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  body {
+    font-family: -apple-system, 'Inter', 'Segoe UI', sans-serif;
+    background: #fafafa;
+    color: #111;
+    min-height: 100vh;
+    padding: 40px 20px;
+  }
+  
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  
+  header {
+    margin-bottom: 48px;
+  }
+  
+  h1 {
+    font-size: 14px;
+    font-weight: 500;
+    color: #888;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  
+  .balance {
+    font-size: 48px;
+    font-weight: 300;
+    letter-spacing: -1px;
+  }
+  
+  .balance span {
+    color: #999;
+    font-size: 24px;
+    margin-left: 4px;
+  }
+  
+  .subtitle {
+    margin-top: 8px;
+    color: #666;
+    font-size: 14px;
+  }
+  
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-bottom: 48px;
+  }
+  
+  .card {
+    background: #fff;
+    border: 1px solid #eee;
+    border-radius: 12px;
+    padding: 24px;
+    transition: border-color 0.2s;
+  }
+  
+  .card:hover {
+    border-color: #ddd;
+  }
+  
+  .card-label {
+    font-size: 13px;
+    color: #888;
+    margin-bottom: 12px;
+  }
+  
+  .card-amount {
+    font-size: 28px;
+    font-weight: 400;
+    letter-spacing: -0.5px;
+  }
+  
+  .card-amount small {
+    color: #999;
+    font-size: 16px;
+    font-weight: 400;
+  }
+  
+  .progress {
+    margin-top: 16px;
+    height: 2px;
+    background: #f0f0f0;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  
+  .progress-bar {
+    height: 100%;
+    background: #111;
+    transition: width 0.3s;
+  }
+  
+  .card.accent .progress-bar { background: #2d7a4f; }
+  .card.accent { border-color: #e8f1ec; }
+  
+  .actions {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  
+  .actions-secondary {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 48px;
+  }
+  
+  button {
+    flex: 1;
+    padding: 14px 20px;
+    border: 1px solid #111;
+    background: #111;
+    color: #fff;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    font-family: inherit;
+  }
+  
+  button:hover { opacity: 0.85; }
+  
+  button.secondary {
+    background: #fff;
+    color: #111;
+    border-color: #eee;
+  }
+  
+  button.danger {
+    background: #fff;
+    color: #d32f2f;
+    border-color: #ffcdd2;
+  }
+  
+  button.danger:hover {
+    background: #ffebee;
+  }
+  
+  .history {
+    margin-top: 48px;
+  }
+  
+  .history h2 {
+    font-size: 13px;
+    font-weight: 500;
+    color: #888;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  
+  .item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  
+  .item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  
+  .item-title {
+    font-size: 14px;
+    color: #111;
+  }
+  
+  .item-cat {
+    font-size: 12px;
+    color: #999;
+  }
+  
+  .item-amount {
+    font-size: 14px;
+    font-weight: 500;
+  }
+  
+  .item-amount.income { color: #2d7a4f; }
+  .item-amount.expense { color: #111; }
+  
+  .empty {
+    text-align: center;
+    padding: 40px;
+    color: #bbb;
+    font-size: 14px;
+  }
+  
+  /* Модалка */
+  .modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.3);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 10;
+  }
+  
+  .modal.active { display: flex; }
+  
+  .modal-content {
+    background: #fff;
+    border-radius: 12px;
+    padding: 32px;
+    width: 100%;
+    max-width: 400px;
+  }
+  
+  .modal h3 {
+    font-size: 18px;
+    font-weight: 500;
+    margin-bottom: 24px;
+  }
+  
+  .field {
+    margin-bottom: 16px;
+  }
+  
+  .field label {
+    display: block;
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  
+  .field input, .field select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #eee;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #fafafa;
+  }
+  
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: #111;
+  }
+  
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 24px;
+  }
+  
+  .file-input {
+    display: none;
+  }
+  
+  @media (max-width: 500px) {
+    .grid { grid-template-columns: 1fr; }
+    .balance { font-size: 36px; }
+    .card-amount { font-size: 22px; }
+    .actions, .actions-secondary { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  
+  <header>
+    <h1>Баланс</h1>
+    <div class="balance" id="balance">0 <span>₽</span></div>
+    <div class="subtitle" id="subtitle">На хотелки можно потратить: 0 ₽</div>
+  </header>
+  
+  <div class="grid">
+    <div class="card">
+      <div class="card-label">Продукты</div>
+      <div class="card-amount" id="food">0 <small>/ 0 ₽</small></div>
+      <div class="progress"><div class="progress-bar" id="food-bar"></div></div>
+    </div>
+    
+    <div class="card">
+      <div class="card-label">Квартира</div>
+      <div class="card-amount" id="flat">0 <small>/ 0 ₽</small></div>
+      <div class="progress"><div class="progress-bar" id="flat-bar"></div></div>
+    </div>
+    
+    <div class="card accent">
+      <div class="card-label">Накопления</div>
+      <div class="card-amount" id="savings">0 <small>₽</small></div>
+      <div class="progress"><div class="progress-bar" id="savings-bar"></div></div>
+    </div>
+    
+    <div class="card">
+      <div class="card-label">Хотелки</div>
+      <div class="card-amount" id="wants">0 <small>/ 0 ₽</small></div>
+      <div class="progress"><div class="progress-bar" id="wants-bar"></div></div>
+    </div>
+  </div>
+  
+  <div class="actions">
+    <button onclick="openModal('expense')">+ Трата</button>
+    <button class="secondary" onclick="openModal('income')">+ Доход</button>
+    <button class="secondary" onclick="openModal('budget')">Бюджет</button>
+  </div>
+  
+  <div class="actions-secondary">
+    <button class="secondary" onclick="exportData()">📥 Сохранить</button>
+    <button class="secondary" onclick="document.getElementById('import-file').click()">📤 Загрузить</button>
+    <button class="danger" onclick="clearData()">🗑 Очистить</button>
+  </div>
+  
+  <input type="file" id="import-file" class="file-input" accept=".json" onchange="importData(event)">
+  
+  <div class="history">
+    <h2>История</h2>
+    <div id="history-list"></div>
+  </div>
+  
+</div>
+
+<!-- Модалка -->
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <h3 id="modal-title">Новая запись</h3>
+    <div id="modal-fields"></div>
+    <div class="modal-actions">
+      <button class="secondary" onclick="closeModal()">Отмена</button>
+      <button onclick="saveModal()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const CATEGORIES = {
+    food: 'Продукты',
+    flat: 'Квартира',
+    savings: 'Накопления',
+    wants: 'Хотелки'
+  };
+  
+  let state = JSON.parse(localStorage.getItem('budget')) || {
+    budget: { food: 0, flat: 0, wants: 0, savings: 0 },
+    transactions: []
+  };
+  
+  function save() {
+    localStorage.setItem('budget', JSON.stringify(state));
+    render();
+  }
+  
+  function exportData() {
+    const dataStr = JSON.stringify(state, null, 2);
+    const blob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `budget_${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+  
+  function importData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (data.budget && data.transactions) {
+          state = data;
+          save();
+          alert('Данные успешно загружены!');
+        } else {
+          alert('Неверный формат файла');
+        }
+      } catch (err) {
+        alert('Ошибка чтения файла');
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+  
+  function clearData() {
+    if (confirm('Удалить все данные? Это действие нельзя отменить.')) {
+      state = {
+        budget: { food: 0, flat: 0, wants: 0, savings: 0 },
+        transactions: []
+      };
+      save();
+    }
+  }
+  
+  function render() {
+    // Считаем сколько потрачено по категориям
+    const spent = { food: 0, flat: 0, wants: 0, savings: 0 };
+    state.transactions.forEach(t => {
+      if (t.type === 'expense') spent[t.category] += t.amount;
+    });
+    
+    // Накопления = все доходы минус все траты (кроме самих накоплений)
+    const income = state.transactions.filter(t => t.type === 'income').reduce((s,t) => s + t.amount, 0);
+    const expenses = state.transactions.filter(t => t.type === 'expense' && t.category !== 'savings').reduce((s,t) => s + t.amount, 0);
+    const savings = state.transactions.filter(t => t.type === 'expense' && t.category === 'savings').reduce((s,t) => s + t.amount, 0);
+    const balance = income - expenses - savings;
+    
+    // На хотелки = баланс + лимит продуктов/квартиры, который не потрачен
+    const wantsAvailable = balance + (state.budget.food - spent.food) + (state.budget.flat - spent.flat);
+    
+    document.getElementById('balance').innerHTML = `${balance.toLocaleString('ru')} <span>₽</span>`;
+    document.getElementById('subtitle').textContent = `На хотелки можно потратить: ${Math.max(0, wantsAvailable).toLocaleString('ru')} ₽`;
+    
+    // Карточки
+    setCard('food', spent.food, state.budget.food);
+    setCard('flat', spent.flat, state.budget.flat);
+    setCard('wants', state.transactions.filter(t => t.type === 'expense' && t.category === 'wants').reduce((s,t) => s + t.amount, 0), state.budget.wants);
+    document.getElementById('savings').innerHTML = `${savings.toLocaleString('ru')} <small>₽</small>`;
+    document.getElementById('savings-bar').style.width = '100%';
+    
+    // История
+    const list = document.getElementById('history-list');
+    if (state.transactions.length === 0) {
+      list.innerHTML = '<div class="empty">Пока пусто</div>';
+    } else {
+      list.innerHTML = [...state.transactions].reverse().map(t => `
+        <div class="item">
+          <div class="item-info">
+            <div class="item-title">${t.title || CATEGORIES[t.category]}</div>
+            <div class="item-cat">${CATEGORIES[t.category]}</div>
+          </div>
+          <div class="item-amount ${t.type === 'income' ? 'income' : 'expense'}">
+            ${t.type === 'income' ? '+' : '−'}${t.amount.toLocaleString('ru')} ₽
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+  
+  function setCard(key, spent, budget) {
+    document.getElementById(key).innerHTML = `${spent.toLocaleString('ru')} <small>/ ${budget.toLocaleString('ru')} ₽</small>`;
+    const pct = budget > 0 ? Math.min(100, (spent / budget) * 100) : 0;
+    document.getElementById(key + '-bar').style.width = pct + '%';
+  }
+  
+  let currentModal = null;
+  
+  function openModal(type) {
+    currentModal = type;
+    const modal = document.getElementById('modal');
+    const title = document.getElementById('modal-title');
+    const fields = document.getElementById('modal-fields');
+    
+    if (type === 'expense') {
+      title.textContent = 'Новая трата';
+      fields.innerHTML = `
+        <div class="field"><label>Категория</label>
+          <select id="f-cat">
+            <option value="food">Продукты</option>
+            <option value="flat">Квартира</option>
+            <option value="savings">Накопления</option>
+            <option value="wants">Хотелки</option>
+          </select>
+        </div>
+        <div class="field"><label>Сумма</label><input type="number" id="f-amount" placeholder="0"></div>
+        <div class="field"><label>Описание (необязательно)</label><input type="text" id="f-title" placeholder="Пятёрочка"></div>
+      `;
+    } else if (type === 'income') {
+      title.textContent = 'Новый доход';
+      fields.innerHTML = `
+        <div class="field"><label>Сумма</label><input type="number" id="f-amount" placeholder="0"></div>
+        <div class="field"><label>Описание</label><input type="text" id="f-title" placeholder="Зарплата"></div>
+      `;
+    } else if (type === 'budget') {
+      title.textContent = 'Установить бюджет';
+      fields.innerHTML = `
+        <div class="field"><label>Продукты</label><input type="number" id="b-food" value="${state.budget.food}"></div>
+        <div class="field"><label>Квартира</label><input type="number" id="b-flat" value="${state.budget.flat}"></div>
+        <div class="field"><label>Хотелки</label><input type="number" id="b-wants" value="${state.budget.wants}"></div>
+      `;
+    }
+    
+    modal.classList.add('active');
+    setTimeout(() => document.querySelector('#modal input')?.focus(), 50);
+  }
+  
+  function closeModal() {
+    document.getElementById('modal').classList.remove('active');
+  }
+  
+  function saveModal() {
+    if (currentModal === 'expense') {
+      const amount = +document.getElementById('f-amount').value;
+      if (!amount) return;
+      state.transactions.push({
+        type: 'expense',
+        category: document.getElementById('f-cat').value,
+        amount,
+        title: document.getElementById('f-title').value,
+        date: Date.now()
+      });
+    } else if (currentModal === 'income') {
+      const amount = +document.getElementById('f-amount').value;
+      if (!amount) return;
+      state.transactions.push({
+        type: 'income',
+        category: 'income',
+        amount,
+        title: document.getElementById('f-title').value || 'Доход',
+        date: Date.now()
+      });
+    } else if (currentModal === 'budget') {
+      state.budget.food = +document.getElementById('b-food').value || 0;
+      state.budget.flat = +document.getElementById('b-flat').value || 0;
+      state.budget.wants = +document.getElementById('b-wants').value || 0;
+    }
+    save();
+    closeModal();
+  }
+  
+  // Закрытие по клику вне модалки
+  document.getElementById('modal').addEventListener('click', e => {
+    if (e.target.id === 'modal') closeModal();
+  });
+  
+  render();
+</script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js');
+  }
+</script>
+
+</body>
+</html>
